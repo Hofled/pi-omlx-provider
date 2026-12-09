@@ -13,7 +13,7 @@ interface ExtensionPiCommand {
 
 const command: ExtensionPiCommand = {
     name: "omlx",
-    description: "Configure oMLX API endpoint (base URL, token, default model)",
+    description: "Manage the oMLX provider (setup, status, list, reload, ca)",
     handler: async (args: string, ctx: ExtensionCommandContext, pi: ExtensionAPI): Promise<void> => {
         const [commandName, ...rest] = args.split(" ");
 
@@ -32,6 +32,17 @@ const command: ExtensionPiCommand = {
                 `Insecure: ${loadedConfig.insecure ? "yes" : "no"}`
                 , "info"
             );
+            return;
+        }
+
+        if (commandName === "list") {
+            const models = loadedConfig.modelConfigs ?? [];
+            if (models.length === 0) {
+                ctx.ui.notify("oMLX: no models in the saved configuration", "info");
+                return;
+            }
+
+            ctx.ui.notify(`oMLX model configurations (${models.length})\n${JSON.stringify(models, null, 2)}`, "info");
             return;
         }
 
