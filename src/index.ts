@@ -1,6 +1,6 @@
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 
-import { createOMLXProviderConfig, getConfig, saveConfig } from "./omlx/config";
+import { createOMLXProviderConfig, getConfig, OMLXConfig, saveConfig } from "./omlx/config";
 import { getModelsStatus } from "./omlx/api";
 import { modelStatusToProviderModelConfig } from "./pi/convert";
 import command from './pi/command';
@@ -18,7 +18,7 @@ export default async function (pi: ExtensionAPI) {
 
     // Pi resolves the startup model before emitting session_start.
     if (config.modelConfigs?.length) {
-        pi.registerProvider("omlx", createOMLXProviderConfig(config, config.modelConfigs));
+        pi.registerProvider("omlx", createOMLXProviderConfig(config));
     }
 
     pi.on("session_start", async (_event, ctx) => {
@@ -29,9 +29,9 @@ export default async function (pi: ExtensionAPI) {
         }
 
         const providerModelConfigs = modelsStatusResp.data.models.map(modelStatusToProviderModelConfig);
-        await saveConfig({ ...config, modelConfigs: providerModelConfigs });
-
-        pi.registerProvider("omlx", createOMLXProviderConfig(config, providerModelConfigs));
+        let newConfig: OMLXConfig = { ...config, modelConfigs: providerModelConfigs };
+        await saveConfig(newConfig);
+        pi.registerProvider("omlx", createOMLXProviderConfig(newConfig));
         ctx.ui.notify(`oMLX: discovered ${modelsStatusResp.data.model_count} models`, "info");
     });
 }

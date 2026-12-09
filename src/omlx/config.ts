@@ -29,13 +29,13 @@ export async function saveConfig(config: OMLXConfig) {
     await fs.writeFile(CONFIG_PATH, JSON.stringify(config, null, 2));
 }
 
-export function createOMLXProviderConfig(config: OMLXConfig, models: ProviderModelConfig[]): ProviderConfig {
+export function createOMLXProviderConfig(config: OMLXConfig): ProviderConfig {
     return {
         name: "omlx",
         apiKey: config.apiToken,
         api: "openai-completions" as const,
         baseUrl: config.baseUrl.replace(/\/+$/, ""),
         authHeader: config.apiToken.length > 0,
-        models: models,
+        models: config.modelConfigs,
     };
 }

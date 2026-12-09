@@ -58,42 +58,36 @@ const command: ExtensionPiCommand = {
 
             const apiToken = await ctx.ui.input("Enter API token (leave empty if disabled):", "") ?? "";
 
-            try {
-                const modelsStatusResp = await getModelsStatus(baseUrl, apiToken);
-                if (!modelsStatusResp.ok) {
-                    ctx.ui.notify(`❌ Failed fetching models: ${modelsStatusResp.error}`)
-                    return;
-                }
-
-                if (modelsStatusResp.data.model_count === 0) {
-                    ctx.ui.notify("❌ No models found. Check your oMLX server.", "error");
-                    return;
-                }
-
-                const models = modelsStatusResp.data.models;
-
-                ctx.ui.notify(
-                    `✅ Found ${modelsStatusResp.data.model_count} models:\n${models.map(m => `  • ${m.id}`).join('\n')}`,
-                    "info"
-                );
-
-                const providerModelConfigs = models.map(modelStatusToProviderModelConfig);
-
-                const newConfig: OMLXConfig = {
-                    baseUrl,
-                    apiToken,
-                    modelConfigs: providerModelConfigs,
-                };
-
-                await saveConfig(newConfig);
-                ctx.ui.notify("✅ oMLX configured successfully!", "info");
-
-                pi.registerProvider("omlx", createOMLXProviderConfig(newConfig, providerModelConfigs));
-                ctx.ui.notify("🔄 oMLX provider registered with Pi", "info");
-
-            } catch (error) {
-                ctx.ui.notify(`❌ Setup failed: ${error instanceof Error ? error.message : error}`, "error");
+            const modelsStatusResp = await getModelsStatus(baseUrl, apiToken);
+            if (!modelsStatusResp.ok) {
+                ctx.ui.notify(`❌ Failed fetching models: ${modelsStatusResp.error}`)
+                return;
             }
+
+            if (modelsStatusResp.data.model_count === 0) {
+                ctx.ui.notify("❌ No models found. Check your oMLX server.", "error");
+                return;
+            }
+
+            const models = modelsStatusResp.data.models;
+
+            ctx.ui.notify(
+                `✅ Found ${modelsStatusResp.data.model_count} models:\n${models.map(m => `  • ${m.id}`).join('\n')}`,
+                "info"
+            );
+
+            const providerModelConfigs = models.map(modelStatusToProviderModelConfig);
+
+            const newConfig: OMLXConfig = {
+                baseUrl,
+                apiToken,
+                modelConfigs: providerModelConfigs,
+            };
+
+            await saveConfig(newConfig);
+            pi.registerProvider("omlx", createOMLXProviderConfig(newConfig));
+            ctx.ui.notify("✅ oMLX configured successfully!", "info");
+
             return;
         }
 
@@ -134,9 +128,11 @@ const command: ExtensionPiCommand = {
             }
 
             const providerModelConfigs = modelsStatusResp.data.models.map(modelStatusToProviderModelConfig);
-            await saveConfig({ ...loadedConfig, modelConfigs: providerModelConfigs });
-
+            let newConfig: OMLXConfig = { ...loadedConfig, modelConfigs: providerModelConfigs };
+            await saveConfig(newConfig);
+            pi.registerProvider("omlx", newConfig);
             ctx.ui.notify(`✅ oMLX provider reloaded with ${modelsStatusResp.data.model_count} models`, "info");
+
             return;
         }
 
