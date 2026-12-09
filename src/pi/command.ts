@@ -128,9 +128,9 @@ const command: ExtensionPiCommand = {
             }
 
             const providerModelConfigs = modelsStatusResp.data.models.map(modelStatusToProviderModelConfig);
-            let newConfig: OMLXConfig = { ...loadedConfig, modelConfigs: providerModelConfigs };
+            const newConfig: OMLXConfig = { ...loadedConfig, modelConfigs: providerModelConfigs };
             await saveConfig(newConfig);
-            pi.registerProvider("omlx", newConfig);
+            pi.registerProvider("omlx", createOMLXProviderConfig(newConfig));
             ctx.ui.notify(`✅ oMLX provider reloaded with ${modelsStatusResp.data.model_count} models`, "info");
 
             return;
