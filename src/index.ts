@@ -1,11 +1,11 @@
-import type { ExtensionAPI, ExtensionCommandContext, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 
 import { createOMLXProviderConfig, getConfig, saveConfig } from "./omlx/config";
 import { getModelsStatus } from "./omlx/api";
 import { modelStatusToProviderModelConfig } from "./pi/convert";
 import command from './pi/command';
 
-export default function (pi: ExtensionAPI) {
+export default async function (pi: ExtensionAPI) {
     pi.registerCommand(command.name, {
         description: command.description,
         handler: async (args: string, ctx: ExtensionCommandContext) => {
@@ -13,10 +13,15 @@ export default function (pi: ExtensionAPI) {
         },
     });
 
-    pi.on("session_start", async (_event: any, ctx: ExtensionContext) => {
-        const config = await getConfig();
-        if (!config?.baseUrl || !config?.apiToken) return;
+    const config = await getConfig();
+    if (!config?.baseUrl || !config.apiToken) return;
 
+    // Pi resolves the startup model before emitting session_start.
+    if (config.modelConfigs?.length) {
+        pi.registerProvider("omlx", createOMLXProviderConfig(config, config.modelConfigs));
+    }
+
+    pi.on("session_start", async (_event, ctx) => {
         const modelsStatusResp = await getModelsStatus(config.baseUrl, config.apiToken);
         if (!modelsStatusResp.ok) {
             ctx.ui.notify(`❌ oMLX: unable to fetch models: ${modelsStatusResp.error}`, "error");
@@ -24,7 +29,7 @@ export default function (pi: ExtensionAPI) {
         }
 
         const providerModelConfigs = modelsStatusResp.data.models.map(modelStatusToProviderModelConfig);
-        await saveConfig(config);
+        await saveConfig({ ...config, modelConfigs: providerModelConfigs });
 
         pi.registerProvider("omlx", createOMLXProviderConfig(config, providerModelConfigs));
         ctx.ui.notify(`oMLX: discovered ${modelsStatusResp.data.model_count} models`, "info");
