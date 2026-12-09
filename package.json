@@ -1,0 +1,13 @@
+{
+    "name": "pi-omlx-provider",
+    "description": "oMLX model provider",
+    "authors": "Hofled",
+    "version": "1.0.0",
+    "devDependencies": {
+        "@earendil-works/pi-coding-agent": "^0.80.2",
+        "@types/node": "^22.19.19"
+    },
+    "pi": {
+        "extensions": ["./src/index.ts"]
+    }
+}
