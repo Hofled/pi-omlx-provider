@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🦙 pi-omlx-provider
+# 🐧 pi-omlx-provider
 
 **A [Pi](https://github.com/earendil-works/pi) extension that connects Pi to an [oMLX](https://github.com/jUndee/oMLX) inference server - discovering, configuring, and registering its models automatically.**
 
